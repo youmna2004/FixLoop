@@ -1,0 +1,922 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>FixLoop, repair and reuse tracker</title>
+    <meta name="description" content="List a broken or unused item, compare repair, resale and recycling offers, and track it to the finish.">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500&family=Schibsted+Grotesk:wght@700&display=swap">
+    <style>
+        :root {
+            color-scheme: light;
+            --space-3xs: 2px;
+            --space-2xs: 4px;
+            --space-xs: 8px;
+            --space-sm: 12px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 40px;
+            --space-2xl: 64px;
+            --space-3xl: 96px;
+            --space-4xl: 144px;
+            --text-xs: 0.75rem;
+            --text-sm: 0.875rem;
+            --text-md: 1rem;
+            --text-lg: 1.2rem;
+            --text-xl: 1.44rem;
+            --text-2xl: 1.728rem;
+            --text-3xl: 2.074rem;
+            --text-display-s: 1.44rem;
+            --text-display: 1.728rem;
+            --text-section: 1.2rem;
+            --text-title: 1rem;
+            --text-lead: 1rem;
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+            --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+            --dur-micro: 120ms;
+            --dur-short: 220ms;
+            --dur-long: 420ms;
+            --color-error: oklch(52% 0.19 27);
+            --color-success: oklch(50% 0.12 150);
+            --container: 1440px;
+            --gutter: 64px;
+            --gap-columns: 32px;
+            --section-gap-s: 120px;
+            --section-gap: 144px;
+            --section-gap-l: 176px;
+            --z-base: 1;
+            --z-raised: 10;
+            --z-dropdown: 100;
+            --z-sticky: 200;
+            --z-sticky-nav: 300;
+            --z-modal: 400;
+            --z-toast: 500;
+            --z-tooltip: 600;
+            --color-paper: oklch(97.6% 0.011 88);
+            --color-paper-2: oklch(96.5% 0.02 160);
+            --color-paper-3: oklch(93% 0.036 160);
+            --color-ink: oklch(21% 0.025 170);
+            --color-ink-2: oklch(31% 0.02 170);
+            --color-muted: oklch(49% 0.024 165);
+            --color-rule: oklch(86.5% 0.022 140);
+            --color-accent: oklch(50% 0.13 160);
+            --color-accent-deep: oklch(42% 0.11 162);
+            --color-accent-soft: oklch(88% 0.08 160);
+            --color-accent-ink: oklch(99% 0.006 160);
+            --color-focus: oklch(45% 0.14 160);
+            --p-mon: oklch(85% 0.052 22);
+            --p-tue: oklch(87.5% 0.058 64);
+            --p-wed: oklch(91.5% 0.064 98);
+            --p-thu: oklch(86.5% 0.075 160);
+            --p-fri: oklch(87% 0.048 210);
+            --p-sat: oklch(84% 0.045 270);
+            --p-sun: oklch(84% 0.048 322);
+            --light: oklch(99.4% 0.016 84);
+            --glint: oklch(100% 0 0);
+            --font-display: "Schibsted Grotesk", ui-sans-serif, sans-serif;
+            --font-body: "Instrument Sans", ui-sans-serif, sans-serif;
+            --font-outlier: "DM Mono", ui-monospace, monospace;
+            --radius-card: 14px;
+            --radius-input: 10px;
+            --radius-pill: 999px;
+            --rule-hair: 1px;
+            --shadow-card: 0 1px 2px oklch(30% 0.03 165 / 0.08), 0 24px 48px -24px oklch(40% 0.08 165 / 0.35);
+            --shadow-lift: 0 1px 1px oklch(30% 0.03 165 / 0.10), 8px 18px 28px -14px oklch(36% 0.06 165 / 0.32), 18px 40px 60px -30px oklch(40% 0.08 165 / 0.30);
+            --tracking-display: -0.03em;
+            --display-weight: 700;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            overflow-x: clip;
+        }
+
+        html {
+            scrollbar-color: var(--color-muted) var(--color-paper);
+            scroll-padding-top: var(--space-3xl);
+        }
+
+        body {
+            margin: 0;
+            background: var(--color-paper);
+            color: var(--color-ink);
+            font-family: var(--font-body);
+            font-size: var(--text-md);
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            caret-color: var(--color-accent);
+        }
+
+        ::selection {
+            background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+            color: var(--color-ink);
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--color-focus);
+            outline-offset: 2px;
+        }
+
+        a {
+            color: inherit;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.16em;
+        }
+
+        h1, h2, h3 {
+            margin: 0;
+            font-family: var(--font-display);
+            font-weight: var(--display-weight, 700);
+            font-synthesis: none;
+            letter-spacing: var(--tracking-display);
+            line-height: 1.05;
+            overflow-wrap: break-word;
+            min-width: 0;
+            text-wrap: balance;
+        }
+
+        h1 {
+            max-width: 20ch;
+            font-size: var(--text-display);
+        }
+
+        h2 {
+            max-width: 30ch;
+            font-size: var(--text-section);
+        }
+
+        h3 {
+            max-width: 40ch;
+            font-size: var(--text-title);
+            line-height: 1.2;
+        }
+
+        .lead {
+            font-size: var(--text-lead);
+            line-height: 1.45;
+            max-width: 52ch;
+        }
+
+        p {
+            margin: 0;
+            text-wrap: pretty;
+        }
+
+            p:not([class]) {
+                max-width: 65ch;
+            }
+
+        img, video {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        svg {
+            display: block;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        .container {
+            width: 100%;
+            max-width: var(--container);
+            margin-inline: auto;
+            padding-inline: var(--gutter);
+            box-sizing: border-box;
+        }
+
+        .num, .figure, td.num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        [data-slot] {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(160deg, var(--color-paper-2, var(--color-paper)), var(--color-paper-3, var(--color-paper)));
+        }
+
+            [data-slot] > img {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                z-index: 1;
+            }
+
+            [data-slot]:has(> img) > :not(img):not([data-keep]) {
+                display: none !important;
+            }
+
+        @media (max-width: 60rem) {
+            :root {
+                --gutter: 24px;
+                --section-gap-s: 80px;
+                --section-gap: 96px;
+                --section-gap-l: 120px;
+            }
+        }
+
+        @media (max-width: 40rem) {
+            :root {
+                --gutter: 16px;
+                --section-gap-s: 56px;
+                --section-gap: 72px;
+                --section-gap-l: 96px;
+                --gap-columns: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        [data-slot] > img {
+            filter: saturate(0.85) contrast(0.94);
+        }
+
+        body {
+            min-height: 100vh
+        }
+
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: var(--z-sticky-nav);
+            background: color-mix(in oklab,var(--color-paper) 94%,transparent);
+            backdrop-filter: blur(8px);
+            border-bottom: var(--rule-hair) solid var(--color-rule)
+        }
+
+        .top-in {
+            position: relative;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: var(--space-xs) var(--space-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg);
+            flex-wrap: wrap
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font: 700 var(--text-lg) var(--font-display);
+            letter-spacing: var(--tracking-display)
+        }
+
+            .logo svg {
+                width: 26px;
+                height: 26px;
+                stroke: var(--color-accent)
+            }
+
+        nav {
+            display: flex;
+            gap: var(--space-2xs);
+            margin-right: auto
+        }
+
+            nav button, #bell, .chip, .btn, .cta, .go {
+                min-height: 40px;
+                border-radius: var(--radius-pill);
+                font: 500 var(--text-sm) var(--font-body);
+                cursor: pointer
+            }
+
+            nav button, #bell {
+                border: 0;
+                background: transparent;
+                color: var(--color-ink-2);
+                padding: 0 var(--space-md);
+                transition: background var(--dur-micro) var(--ease-out)
+            }
+
+                nav button:hover, #bell:hover {
+                    background: var(--color-paper-3)
+                }
+
+                nav button.on {
+                    background: var(--color-accent-soft);
+                    color: var(--color-ink)
+                }
+
+                #bell b {
+                    margin-left: var(--space-xs);
+                    background: var(--color-accent);
+                    color: var(--color-accent-ink);
+                    border-radius: var(--radius-pill);
+                    padding: 0 var(--space-xs);
+                    font-weight: 500;
+                    font-variant-numeric: tabular-nums
+                }
+
+        #notes {
+            display: none;
+            position: absolute;
+            right: var(--space-lg);
+            top: 100%;
+            width: min(340px,92vw);
+            background: var(--color-paper);
+            border: var(--rule-hair) solid var(--color-rule);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-lift);
+            padding: var(--space-xs);
+            z-index: var(--z-dropdown)
+        }
+
+            #notes div {
+                padding: var(--space-sm);
+                border-bottom: var(--rule-hair) solid var(--color-rule);
+                font-size: var(--text-sm)
+            }
+
+                #notes div:last-child {
+                    border: 0
+                }
+
+        main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: var(--space-lg) var(--space-lg) var(--space-2xl)
+        }
+
+        .pagehead {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            margin-bottom: var(--space-md)
+        }
+
+        .cta, .go {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: var(--color-accent);
+            color: var(--color-accent-ink);
+            padding: 0 var(--space-lg);
+            text-decoration: none;
+            box-shadow: inset 0 1px 0 var(--glint);
+            transition: background var(--dur-micro) var(--ease-out)
+        }
+
+            .cta:hover, .go:hover {
+                background: var(--color-accent-deep)
+            }
+
+        .go {
+            width: 100%;
+            margin-top: var(--space-md);
+            min-height: 44px
+        }
+
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-sm) var(--space-xl);
+            padding-bottom: var(--space-lg);
+            margin-bottom: var(--space-lg);
+            border-bottom: var(--rule-hair) solid var(--color-rule)
+        }
+
+        .stat b {
+            display: block;
+            font: 700 var(--text-3xl)/1.1 var(--font-display);
+            letter-spacing: var(--tracking-display);
+            font-variant-numeric: tabular-nums
+        }
+
+        .stat span, .level {
+            font-size: var(--text-sm);
+            color: var(--color-muted)
+        }
+
+        .level {
+            flex: 1 1 100%;
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            flex-wrap: wrap
+        }
+
+            .level b {
+                color: var(--color-ink);
+                font-weight: 500
+            }
+
+        .meter {
+            flex: 1 1 160px;
+            max-width: 280px;
+            height: 8px;
+            border-radius: var(--radius-pill);
+            background: var(--color-paper-3);
+            overflow: hidden
+        }
+
+            .meter i {
+                display: block;
+                height: 100%;
+                background: var(--color-accent)
+            }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0,1fr) 320px;
+            gap: var(--space-xl);
+            align-items: start
+        }
+
+        @media(max-width:60rem) {
+            .grid {
+                grid-template-columns: minmax(0,1fr)
+            }
+
+                .grid > #formcard {
+                    order: -1;
+                    position: static
+                }
+        }
+
+        .card {
+            background: color-mix(in oklab,var(--p-wed) 62%,transparent);
+            border-radius: var(--radius-card);
+            padding: var(--space-lg);
+            box-shadow: inset 0 1px 0 var(--glint),var(--shadow-card)
+        }
+
+        #formcard {
+            position: sticky;
+            top: 76px
+        }
+
+        label {
+            display: block;
+            font: 500 var(--text-sm) var(--font-body);
+            color: var(--color-ink-2);
+            margin: var(--space-md) 0 var(--space-2xs)
+        }
+
+        input, textarea, select {
+            width: 100%;
+            min-height: 40px;
+            padding: var(--space-xs) var(--space-sm);
+            border: var(--rule-hair) solid var(--color-rule);
+            border-radius: var(--radius-input);
+            background: var(--color-paper);
+            color: var(--color-ink)
+        }
+
+        textarea {
+            min-height: 76px;
+            resize: vertical
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 120px;
+            margin-top: var(--space-xs);
+            border-radius: var(--radius-input);
+            display: none
+        }
+
+        .chips {
+            display: flex;
+            gap: var(--space-xs);
+            flex-wrap: wrap;
+            margin: var(--space-xs) 0
+        }
+
+        .chip {
+            border: var(--rule-hair) solid var(--color-rule);
+            background: var(--color-paper);
+            color: var(--color-ink);
+            padding: 0 var(--space-md);
+            min-height: 32px;
+            transition: background var(--dur-micro) var(--ease-out)
+        }
+
+            .chip:hover {
+                background: var(--color-paper-3)
+            }
+
+            .chip.on {
+                background: var(--color-accent-soft);
+                border-color: var(--color-accent)
+            }
+
+        #search {
+            margin-bottom: var(--space-md)
+        }
+
+        .tagc {
+            background: var(--color-paper);
+            border: var(--rule-hair) solid var(--color-rule);
+            border-radius: var(--radius-card);
+            margin-bottom: var(--space-sm);
+            box-shadow: var(--shadow-card)
+        }
+
+        .head {
+            display: flex;
+            gap: var(--space-md);
+            align-items: center;
+            flex-wrap: wrap;
+            padding: var(--space-md);
+            cursor: pointer;
+            border-radius: var(--radius-card)
+        }
+
+            .head:hover {
+                background: var(--color-paper-2)
+            }
+
+            .head img, .ph {
+                width: 56px;
+                height: 56px;
+                border-radius: var(--radius-input);
+                object-fit: cover;
+                flex: none;
+                display: grid;
+                place-content: center;
+                font: 700 var(--text-xl) var(--font-display);
+                background: color-mix(in oklab,var(--p-tue) 62%,transparent);
+                box-shadow: inset 0 1px 0 var(--glint)
+            }
+
+        .who {
+            flex: 1 1 180px;
+            min-width: 0
+        }
+
+            .who h3 {
+                overflow-wrap: anywhere
+            }
+
+        .meta {
+            display: flex;
+            gap: var(--space-xs);
+            align-items: center;
+            color: var(--color-muted);
+            font-size: var(--text-sm);
+            margin-top: var(--space-3xs)
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--color-accent-soft);
+            color: var(--color-ink);
+            font-size: var(--text-xs);
+            font-weight: 500;
+            padding: 0 var(--space-xs);
+            border-radius: var(--radius-pill)
+        }
+
+            .tag.best {
+                background: var(--p-thu)
+            }
+
+        .tray {
+            display: grid;
+            grid-template-columns: repeat(5,minmax(0,1fr));
+            gap: var(--space-2xs);
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            flex: 0 0 min(100%,300px)
+        }
+
+            .tray li {
+                font-size: var(--text-xs);
+                color: var(--color-muted);
+                text-align: center
+            }
+
+                .tray li::before {
+                    content: "";
+                    display: block;
+                    height: 12px;
+                    border-radius: 6px;
+                    margin-bottom: var(--space-2xs);
+                    background: var(--color-paper-3);
+                    box-shadow: inset 0 1px 0 var(--glint),inset 0 -2px 0 color-mix(in oklab,var(--color-ink) 10%,transparent)
+                }
+
+                .tray li.done::before {
+                    background: var(--p-thu)
+                }
+
+                .tray li.now::before {
+                    background: var(--color-accent)
+                }
+
+                .tray li.now {
+                    color: var(--color-ink);
+                    font-weight: 500
+                }
+
+        .status {
+            margin-left: auto;
+            font-weight: 500;
+            font-size: var(--text-sm)
+        }
+
+            .status.cx {
+                color: var(--color-error)
+            }
+
+        .detail {
+            display: none;
+            border-top: var(--rule-hair) dashed var(--color-rule);
+            padding: var(--space-md)
+        }
+
+        .tagc.open .detail {
+            display: block
+        }
+
+        .bar {
+            display: flex;
+            gap: var(--space-xs);
+            flex-wrap: wrap;
+            margin: 0 0 var(--space-xs)
+        }
+
+        .scroll {
+            overflow-x: auto;
+            margin-top: var(--space-xs)
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--text-sm)
+        }
+
+        th {
+            text-align: left;
+            font-weight: 500;
+            color: var(--color-muted);
+            padding: var(--space-xs) var(--space-sm);
+            border-bottom: var(--rule-hair) solid var(--color-rule)
+        }
+
+        td {
+            padding: var(--space-sm);
+            border-bottom: var(--rule-hair) solid var(--color-rule);
+            vertical-align: middle
+        }
+
+            td small {
+                display: block;
+                color: var(--color-muted)
+            }
+
+        tr.sel td {
+            background: var(--color-accent-soft)
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap
+        }
+
+        .gain {
+            color: var(--color-success)
+        }
+
+        .cost {
+            color: var(--color-error)
+        }
+
+        .btn {
+            background: var(--color-paper);
+            border: var(--rule-hair) solid var(--color-accent);
+            color: var(--color-accent-deep);
+            padding: 0 var(--space-md);
+            min-height: 36px;
+            transition: background var(--dur-micro) var(--ease-out)
+        }
+
+            .btn:hover {
+                background: var(--color-accent-soft)
+            }
+
+        .acts {
+            display: flex;
+            gap: var(--space-xs);
+            margin-top: var(--space-md)
+        }
+
+        .hist {
+            margin-top: var(--space-md);
+            font-size: var(--text-xs);
+            color: var(--color-muted)
+        }
+
+        .empty, .err {
+            padding: var(--space-xl) var(--space-lg);
+            text-align: center;
+            color: var(--color-muted);
+            border: var(--rule-hair) dashed var(--color-rule);
+            border-radius: var(--radius-card)
+        }
+
+        .err {
+            color: var(--color-error)
+        }
+
+        .skel {
+            height: 88px;
+            border-radius: var(--radius-card);
+            background: var(--color-paper-3);
+            margin-bottom: var(--space-sm);
+            animation: pulse 1.2s ease-in-out infinite
+        }
+
+        @keyframes pulse {
+            50% {
+                opacity: .5
+            }
+        }
+
+        .prov {
+            display: grid;
+            grid-template-columns: repeat(auto-fill,minmax(250px,1fr));
+            gap: var(--space-md)
+        }
+
+            .prov .card:nth-child(7n+1) {
+                background: color-mix(in oklab,var(--p-mon) 62%,transparent)
+            }
+
+            .prov .card:nth-child(7n+2) {
+                background: color-mix(in oklab,var(--p-thu) 62%,transparent)
+            }
+
+            .prov .card:nth-child(7n+3) {
+                background: color-mix(in oklab,var(--p-fri) 62%,transparent)
+            }
+
+            .prov .card:nth-child(7n+4) {
+                background: color-mix(in oklab,var(--p-sat) 62%,transparent)
+            }
+
+            .prov p:not(.meta) {
+                margin-top: var(--space-xs);
+                font-size: var(--text-sm)
+            }
+
+        button:active:not(:disabled), .cta:active {
+            transform: translateY(1px)
+        }
+
+        button:disabled, input:disabled, select:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+        #toast {
+            position: fixed;
+            bottom: var(--space-lg);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--color-ink);
+            color: var(--color-paper);
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-pill);
+            display: none;
+            z-index: var(--z-toast)
+        }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <div class="top-in">
+            <div class="logo"><svg viewBox="0 0 40 40" fill="none" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M20 6a14 14 0 1 1-12 7" /><path d="M6 6v8h8" /></svg>FixLoop</div>
+            <nav aria-label="Sections"><button class="on" data-tab="items">My items</button><button data-tab="prov">Providers</button></nav>
+            <button id="bell" aria-label="Notifications">Updates <b id="count">0</b></button>
+            <div id="notes"></div>
+        </div>
+    </header>
+    <main>
+        <div class="pagehead"><h1>Your items</h1><a class="cta" href="#title" onclick="document.getElementById('title').focus()">New item</a></div>
+        <section class="stats" id="stats" aria-live="polite"></section>
+        <div id="tab-items" class="grid">
+            <section>
+                <div class="chips" id="filters"></div>
+                <input id="search" placeholder="Search your items" aria-label="Search your items">
+                <div id="items"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+            </section>
+            <section class="card" id="formcard">
+                <h2>List a new item</h2>
+                <div class="chips" id="quick"></div>
+                <label for="title">What is it?</label><input id="title">
+                <label for="desc">What is wrong with it?</label><textarea id="desc"></textarea>
+                <label for="cond">Condition</label>
+                <select id="cond"><option value="broken">Broken</option><option value="used_good">Works, used</option><option value="unused">Unused</option></select>
+                <label for="photo">Photo</label><input id="photo" type="file" accept="image/*">
+                <img id="preview" alt="Preview of your photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+                <button class="go" id="submit">Find offers</button>
+            </section>
+        </div>
+        <div id="tab-prov" style="display:none"><div class="prov" id="provs"></div></div>
+    </main>
+    <div id="toast" role="status"></div>
+    <script>
+const API = location.port === "8080" ? "" : "http://localhost:8080", UID = 1;
+const STEPS = [["submitted","Listed"],["offers_ready","Offers"],["selected","Chosen"],["in_progress","Working"],["completed","Done"]];
+const KIND = {repair:"Repair", recycle:"Recycle", resale:"Sell"};
+const ICON = {electronics:"📱",appliances:"🔌",furniture:"🪑",clothing:"👕",other:"📦"};
+const QUICK = [["Cracked phone screen","Screen shattered after a fall, still turns on","broken"],["Wobbly wooden chair","Leg came loose","broken"],["Old kettle","Stopped heating","broken"],["Winter jacket","Barely worn, too small","used_good"]];
+let imageData="", all=[], filter="all", q="", sortBy="value", kindF="all", openId=null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3000)}
+
+async function api(p, o) {
+  const r = await fetch(API + p, o);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Server error");
+  return j;
+}
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const chips=(el,list,cur,fn)=>{el.innerHTML=list.map(([k,l])=>`<button class="chip ${k===cur?"on":""}" data-k="${k}">${l}</button>`).join("");el.querySelectorAll("button").forEach(b=>b.onclick=()=>fn(b.dataset.k))};
+
+$("quick").innerHTML = QUICK.map((x,i)=>`<button class="chip" data-i="${i}">${esc(x[0])}</button>`).join("");
+$("quick").querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=QUICK[b.dataset.i];$("title").value=x[0];$("desc").value=x[1];$("cond").value=x[2]});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));$("tab-items").style.display=b.dataset.tab==="items"?"grid":"none";$("tab-prov").style.display=b.dataset.tab==="prov"?"block":"none";if(b.dataset.tab==="prov")loadProvs()});
+$("search").oninput=e=>{q=e.target.value.toLowerCase();render()};
+
+$("photo").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const s=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);imageData=c.toDataURL("image/jpeg",.7);$("preview").src=imageData;$("preview").style.display="block"};img.src=URL.createObjectURL(f)});
+$("submit").onclick=async()=>{try{const r=await post("/api/items",{user_id:UID,title:$("title").value.trim(),description:$("desc").value.trim(),condition:$("cond").value,image:imageData});$("title").value=$("desc").value="";imageData="";$("preview").style.display="none";$("photo").value="";openId=r.id;toast("Filed under "+r.category+". Offers are ready.");refresh()}catch(e){toast(e.message)}};
+
+async function loadStats(){
+  try{const s=await api("/api/stats?user_id="+UID),n=+s.rescued,lv=n>=6?["Loop Master",6]:n>=3?["Repairer",6]:n>=1?["Fixer",3]:["Starter",1];
+  $("stats").innerHTML=`<div class="stat"><b>${n}</b><span>Items rescued</span></div><div class="stat"><b>$${(+s.earned).toFixed(0)}</b><span>Earned from sales</span></div><div class="stat"><b>$${(+s.spent).toFixed(0)}</b><span>Spent on repairs</span></div><div class="stat"><b>${s.co2} kg</b><span>CO₂ avoided, estimated</span></div><div class="level"><span>Level: <b>${lv[0]}</b>${n<6?`, ${lv[1]-n} more rescue${lv[1]-n>1?"s":""} to level up`:""}</span><div class="meter" role="img" aria-label="Level progress"><i style="width:${Math.min(100,n/lv[1]*100)}%"></i></div></div>`}
+  catch(e){$("stats").innerHTML=`<p class="err" role="alert">Can’t reach the server at ${esc(API||location.origin)}. Start the C++ backend and reload.</p>`}}
+async function refresh(){await Promise.all([loadItems(),loadStats(),loadNotes()])}
+async function loadItems(){try{all=await api("/api/items?user_id="+UID)}catch(e){all=[];$("items").innerHTML='<p class="err" role="alert">Could not load your items. Check that the backend is running, then reload.</p>';return}render()}
+function render(){
+  chips($("filters"),[["all","All"],["active","Active"],["completed","Completed"],["cancelled","Cancelled"]],filter,k=>{filter=k;render()});
+  const list=all.filter(i=>(filter==="all"||(filter==="active"?!["completed","cancelled"].includes(i.status):i.status===filter))&&(i.title+i.category).toLowerCase().includes(q));
+  const box=$("items");
+  if(!list.length){box.innerHTML=`<p class="empty">${all.length?"Nothing matches that filter.":"No items yet. List your first one and FixLoop finds offers for it."}</p>`;return}
+  box.innerHTML=list.map(i=>{const idx=STEPS.findIndex(s=>s[0]===i.status),cx=i.status==="cancelled";
+    return `<article class="tagc ${i.id==openId?"open":""}" data-id="${i.id}"><div class="head" role="button" tabindex="0" aria-expanded="${i.id==openId}">${i.image_data?`<img src="${esc(i.image_data)}" alt="">`:`<div class="ph" aria-hidden="true">${esc(i.category.charAt(0))}</div>`}<div class="who"><h3>${esc(i.title)}</h3><p class="meta"><span class="tag">${esc(i.category)}</span><span>${esc(i.item_condition.replace("_"," "))}</span></p></div>${cx?'<p class="status cx">Cancelled</p>':`<ol class="tray" aria-label="Progress">${STEPS.map((s,n)=>`<li class="${n<idx?"done":n===idx?"now":""}">${s[1]}</li>`).join("")}</ol>`}</div><div class="detail"></div></article>`}).join("");
+  box.querySelectorAll(".tagc").forEach(el=>{const it=list.find(x=>x.id==el.dataset.id),h=el.querySelector(".head");
+    h.onclick=()=>{const o=el.classList.toggle("open");h.setAttribute("aria-expanded",o);openId=o?it.id:null;if(o)detail(el,it)};
+    h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();h.click()}});
+    if(el.classList.contains("open"))detail(el,it)})
+}
+async function detail(el,it){
+  const d=el.querySelector(".detail");let [offers,hist]=await Promise.all([api(`/api/items/${it.id}/offers`),api(`/api/items/${it.id}/history`)]);
+  const gain=o=>o.kind==="resale"?+o.price:o.kind==="repair"?-o.price:0,can=it.status==="offers_ready";
+  offers=offers.filter(o=>kindF==="all"||o.kind===kindF);
+  offers.sort((a,b)=>sortBy==="value"?gain(b)-gain(a):sortBy==="fast"?a.eta_days-b.eta_days:b.rating-a.rating);
+  const bestId=offers.length&&sortBy==="value"?offers[0].id:null;
+  const price=o=>o.kind==="recycle"?"Free":(o.kind==="repair"?"You pay ":"You get ")+"$"+(+o.price).toFixed(2);
+  d.innerHTML=`<div class="bar" id="k${it.id}"></div><div class="bar" id="s${it.id}"></div>
+  ${offers.length?`<div class="scroll"><table><thead><tr><th scope="col">Provider</th><th scope="col">Type</th><th scope="col">Price</th><th scope="col">Time</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead><tbody>${offers.map(o=>`<tr class="${o.selected==1?"sel":""}"><td><b>${esc(o.provider)}</b><small>${esc(o.city)}, rated ${esc(o.rating)} of 5</small></td><td>${KIND[o.kind]}</td><td class="num ${o.kind==="repair"?"cost":"gain"}">${price(o)}</td><td class="num">${o.eta_days} day${o.eta_days==1?"":"s"}</td><td>${o.id==bestId?'<span class="tag best">Best value</span> ':""}${o.selected==1?'<span class="tag">Chosen</span> ':""}${can?`<button class="btn" data-o="${o.id}">Choose</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:'<p class="empty">No offers match.</p>'}
+  <div class="acts">${["selected","in_progress"].includes(it.status)?'<button class="btn" data-a="advance">Move to next step</button>':""}${!["completed","cancelled"].includes(it.status)?'<button class="btn" data-a="cancel">Cancel</button>':""}</div>
+  <p class="hist">${hist.map(h=>esc(h.status.replace("_"," "))+" on "+esc(h.changed_at)).join("<br>")}</p>`;
+  chips(d.querySelector("#k"+it.id),[["all","All types"],["repair","Repair"],["resale","Sell"],["recycle","Recycle"]],kindF,k=>{kindF=k;detail(el,it)});
+  chips(d.querySelector("#s"+it.id),[["value","Best value"],["fast","Fastest"],["rating","Top rated"]],sortBy,k=>{sortBy=k;detail(el,it)});
+  d.querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{try{await post(`/api/offers/${b.dataset.o}/select`);toast("Offer chosen.");openId=it.id;refresh()}catch(e){toast(e.message)}});
+  d.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{try{await post(`/api/items/${it.id}/${b.dataset.a}`);openId=it.id;refresh()}catch(e){toast(e.message)}});
+}
+async function loadProvs(){const p=await api("/api/providers");$("provs").innerHTML=p.map(x=>`<article class="card"><h3>${esc(x.name)}</h3><p class="meta"><span class="tag">${KIND[x.type==="buyer"?"resale":x.type]}</span><span>${esc(x.city)}</span></p><p>Rated ${esc(x.rating)} of 5, about ${x.avg_days} days. Takes ${esc(x.categories.split(",").join(", "))}.</p></article>`).join("")}
+async function loadNotes(){try{const n=await api("/api/notifications?user_id="+UID);$("count").textContent=n.length;$("notes").innerHTML=n.map(x=>`<div>${esc(x.message)}</div>`).join("")||"<div>No updates yet.</div>"}catch(e){}}
+$("bell").onclick=()=>{const n=$("notes");n.style.display=n.style.display==="block"?"none":"block"};
+refresh();
+    </script>
+</body>
+</html>
